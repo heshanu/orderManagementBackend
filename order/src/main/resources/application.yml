@@ -12,7 +12,7 @@ spring:
       connection-timeout: 30000
       validation-timeout: 5000
       leak-detection-threshold: 2000
-    url: jdbc:postgresql://localhost:5432/psrprj
+    url: jdbc:postgresql://localhost:5432/mservice
     username: postgres
     password: postgres  # Ensure you provide the correct password or remove if not needed
     driverClassName: org.postgresql.Driver
