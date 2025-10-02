@@ -4,6 +4,9 @@ import com.example.order.dto.OrderDTO;
 import com.example.order.external.request.ProductDTO;
 import com.example.order.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,8 +40,8 @@ public class OrderController {
     }
 
     @DeleteMapping("/deleteorder/{orderId}")
-    public String deleteOrder(@PathVariable Integer orderId) {
-        return orderService.deleteOrder(orderId);
+    public ResponseEntity<String> deleteOrder(@PathVariable Integer orderId) {
+        return new ResponseEntity<>(orderService.deleteOrder(orderId), HttpStatus.NO_CONTENT);
     }
 
 }
