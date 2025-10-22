@@ -1,21 +1,22 @@
 package com.example.order.service;
 
 import com.example.order.dto.OrderDTO;
+import com.example.order.exception.OrderProcessingException;
 import com.example.order.external.client.InventoryService;
 import com.example.order.external.client.ProductService;
-import com.example.order.external.decoder.CustomErrorDecoder;
 import com.example.order.external.request.InventoryDTO;
-import com.example.order.external.request.ProductDTO;
 import com.example.order.model.Orders;
 import com.example.order.repo.OrderRepo;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
-import org.aspectj.weaver.ast.Or;
+import org.antlr.v4.runtime.misc.NotNull;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
+
 @Slf4j
 @Service
 @Transactional
@@ -28,11 +29,17 @@ public class OrderService {
     private final ProductService productService;
     private final InventoryService inventoryService;
 
-    public OrderService(OrderRepo orderRepo, ModelMapper modelMapper, ProductService productService, InventoryService inventoryService) {
+    private final KafkaTemplate<Object, Orders> kafkaTemplate;
+
+    private static final String TOPIC = "order-events";
+
+
+    public OrderService(OrderRepo orderRepo, ModelMapper modelMapper, ProductService productService, InventoryService inventoryService, KafkaTemplate<Object, Orders> kafkaTemplate) {
         this.orderRepo = orderRepo;
         this.modelMapper = modelMapper;
         this.productService = productService;
         this.inventoryService = inventoryService;
+        this.kafkaTemplate = kafkaTemplate;
     }
 
     public List<OrderDTO> getAllOrders() {
@@ -50,26 +57,31 @@ public class OrderService {
 //            return productList;
 //    }
 
-    public OrderDTO saveOrder(OrderDTO orderDTO){
-            log.info("Inside save order service");
 
-            System.out.println(orderDTO);
+  //@Transactional(rollbackFor = Exception.class)
+    public OrderDTO saveOrder(@NotNull OrderDTO orderDTO) {
+        log.info("Saving order for product ID: {}. Order details: {}", orderDTO.getItemid(), orderDTO);
 
-            InventoryDTO inventoryIdRelatedToProduct=inventoryService.getInventoryById(orderDTO.getItemid());
+        InventoryDTO inventoryDTO = inventoryService.getInventoryById(orderDTO.getItemid());
+        if (inventoryDTO == null) {
+            log.error("Inventory not found for product ID: {}", orderDTO.getItemid());
+            throw new OrderProcessingException("Inventory not found for product ID: " + orderDTO.getItemid(),"",404);
+        }
 
-            log.info("InventoryRelatedProduct:"+inventoryIdRelatedToProduct);
-            System.out.println(inventoryIdRelatedToProduct);
+        inventoryService.reduceQuantity(inventoryDTO.getId(), orderDTO.getAmount());
+        Orders order = modelMapper.map(orderDTO, Orders.class);
+        Orders savedOrder = orderRepo.save(order);
 
-            if(inventoryIdRelatedToProduct!=null){
-                System.out.println(inventoryIdRelatedToProduct);
 
-                inventoryService.reduceQuantity(inventoryIdRelatedToProduct.getId(),orderDTO.getAmount());
+        kafkaTemplate.send(TOPIC,savedOrder);
+        log.info("Send to queue");
+        log.info("Successfully saved order ID: {} for product ID: {}", savedOrder.getId(), inventoryDTO.getId());
 
-                orderRepo.save(modelMapper.map(orderDTO, Orders.class));
-                log.info("Successfully saved order id:"+orderDTO.getId()+" with productID "+inventoryIdRelatedToProduct);
-                return orderDTO;
-            }return null;
+
+        return modelMapper.map(savedOrder, OrderDTO.class);
     }
+
+
 
     public OrderDTO updateOrder(OrderDTO orderDTO){
         orderRepo.save(modelMapper.map(orderDTO, Orders.class));
