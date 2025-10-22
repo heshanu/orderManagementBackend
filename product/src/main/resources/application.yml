@@ -14,7 +14,7 @@ spring:
       leak-detection-threshold: 2000
     url: jdbc:postgresql://localhost:5432/mservice
     username: postgres
-    password: postgres  # Ensure you provide the correct password or remove if not needed
+    password: postgres
     driverClassName: org.postgresql.Driver
   jpa:
     show-sql: true

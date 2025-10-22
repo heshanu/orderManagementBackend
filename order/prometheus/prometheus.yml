@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s  # How often Prometheus scrapes metrics
+  evaluation_interval: 15s  # How often Prometheus evaluates rules
+
+scrape_configs:
+  - job_name: "spring-boot"  # Name for your Spring Boot app
+    metrics_path: "/actuator/prometheus"  # Path to Prometheus metrics in Spring Boot
+    static_configs:
+      - targets: ["localhost:8080"]  # Address of your Spring Boot app
