@@ -3,6 +3,11 @@
 ## Overview
 This project is a microservices-based application built using Java Spring Boot. It leverages various technologies for authentication, messaging, monitoring, and frontend development.
 
+## ScreenShots
+<img src="https://github.com/heshanu/orderManagementBackend/blob/master/eureka.png"/>
+<img src="https://github.com/heshanu/orderManagementBackend/blob/master/promethus.png"/>
+<img src="https://github.com/heshanu/orderManagementBackend/blob/master/system%20design.png"/>
+
 ## Tech Stack
 - **Backend:** Java Spring Boot
 - **Database:** MySQL
